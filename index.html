@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reincarnated as an Egg</title>
+    <!-- the tab icon: a glowing egg, drawn inline (no favicon.ico to fetch) -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='17.5' rx='10' ry='12.5' fill='%23f6ecd2' stroke='%237ff3ff' stroke-width='2'/%3E%3C/svg%3E" />
+    <!-- The game. It opens on the launch screen (src/shell/launch.ts); the art test is art-test.html, for developers only. -->
+    <!-- The loading screen: written here, not in the game's own styles, so it shows the moment the page opens, while
+         the game's code is still on its way. Its bar is filled by the script under it, and by main.ts. -->
+    <style>html,body{background:#0c1226;height:100%;margin:0}#boot{z-index:100;color:#9fb3cf;background:radial-gradient(at 50% 55%,#1b2550 0%,#0c1226 65%);place-content:center;justify-items:center;font:500 12px/1 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;transition:opacity .7s;display:grid;position:fixed;inset:0}#boot.gone{opacity:0;pointer-events:none}#boot svg{transform-origin:50% 92%;filter:drop-shadow(0 0 12px #7ff3ff73);width:46px;height:56px;margin-bottom:28px;animation:2.6s ease-in-out infinite boot-rock}@keyframes boot-rock{0%,to{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}#boot .boot-bar{background:#7ff3ff24;border-radius:2px;width:min(240px,60vw);height:3px;overflow:hidden}#boot .boot-bar i{transform-origin:0;background:#7ff3ff;height:100%;display:block;transform:scaleX(0);box-shadow:0 0 8px #7ff3ff}#boot .boot-pct{letter-spacing:.24em;text-indent:.24em;font-variant-numeric:tabular-nums;margin-top:12px}@media (prefers-reduced-motion:reduce){#boot svg{animation:none}}</style>
+    <script type="module" crossorigin src="/reincarnated-as-an-egg/assets/index-DdJ7qLF_.js"></script>
+    <link rel="stylesheet" crossorigin href="/reincarnated-as-an-egg/assets/index-D96FFyRf.css">
+  </head>
+  <body>
+    <div id="boot" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <svg viewBox="0 0 32 38" aria-hidden="true"><ellipse cx="16" cy="20.5" rx="12" ry="15.5" fill="#f6ecd2" stroke="#7ff3ff" stroke-width="1.6" /></svg>
+      <div class="boot-bar"><i></i></div>
+      <span class="boot-pct">0%</span>
+    </div>
+    <script>
+      // The loading bar. Most of the wait is the game's code arriving file by file, so up to 80% it counts the files
+      // as they land against how many the last visit took (the first visit guesses); main.ts gives the rest:
+      // boot.ran() when the code is in, boot.step(share) as the launch screen's own things load, boot.done().
+      (() => {
+        const KEY = 'reincarnated.bootFiles';
+        const root = document.getElementById('boot');
+        const fill = root.querySelector('.boot-bar i');
+        const pct = root.querySelector('.boot-pct');
+        // (178 files on 2026-12-15; a visit after the first uses its own last count)
+        let expected = 180;
+        try { expected = Number(localStorage.getItem(KEY)) || expected; } catch {}
+        let files = 0, steps = 0, shown = 0, target = 0, ran = false, finished = false;
+        const aim = () => (target = Math.max(target, finished ? 1 : 0.8 * (ran ? 1 : Math.min(files / expected, 1)) + steps));
+        try {
+          new PerformanceObserver((list) => ((files += list.getEntries().length), aim())).observe({ type: 'resource', buffered: true });
+        } catch {}
+        const draw = () => {
+          // it runs smoothly toward where loading is, never back
+          shown = target - shown < 0.002 ? target : shown + (target - shown) * 0.15;
+          fill.style.transform = `scaleX(${shown})`;
+          const n = Math.floor(shown * 100);
+          pct.textContent = `${n}%`;
+          root.setAttribute('aria-valuenow', String(n));
+          if (!finished || shown < 1) return requestAnimationFrame(draw);
+          root.classList.add('gone');
+          setTimeout(() => root.remove(), 800);
+        };
+        requestAnimationFrame(draw);
+        window.boot = {
+          ran() {
+            ran = true;
+            try { localStorage.setItem(KEY, String(performance.getEntriesByType('resource').length)); } catch {}
+            aim();
+          },
+          step(share) { steps += share; aim(); },
+          done() { finished = true; aim(); },
+        };
+      })();
+    </script>
+    <div id="app"></div>
+    <div id="labels"></div>
+    <section id="play-hint" class="window">
+      <div><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Mouse</kbd> look</div>
+      <div id="look-hint"><kbd>Click</kbd> to capture the mouse</div>
+      <div><kbd>Left</kbd> basic · <kbd>Right</kbd> signature</div>
+      <div><kbd>1</kbd>–<kbd>4</kbd> skills · <kbd>Space</kbd> dodge · <kbd>Wheel</kbd> zoom</div>
+      <div><kbd>C</kbd> character · <kbd>T</kbd> skill tree · <kbd>E</kbd> evolution</div>
+      <div><kbd>M</kbd> map · hold <kbd>Tab</kbd> minimap · <kbd>Esc</kbd> pause</div>
+    </section>
+  </body>
+</html>
